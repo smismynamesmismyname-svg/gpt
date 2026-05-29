@@ -121,19 +121,57 @@ def add_ref(doc, text):
     set_cn_font(p.add_run(text), size=10, name_en="Times New Roman", name_cn="SimSun")
 
 
+def add_equation(doc, payload):
+    """payload = (expr, number) ; number may be None."""
+    expr, number = payload if isinstance(payload, (tuple, list)) else (payload, None)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pf = p.paragraph_format
+    pf.space_before = Pt(6)
+    pf.space_after = Pt(6)
+    pf.line_spacing = 1.4
+    r = p.add_run(expr)
+    set_cn_font(r, size=11.5, name_en="Cambria Math", name_cn="SimSun")
+    r.italic = True
+    if number:
+        rn = p.add_run("\t\t(" + str(number) + ")")
+        set_cn_font(rn, size=11, name_en="Times New Roman", name_cn="SimSun")
+
+
+def add_note(doc, text):
+    """Small-print note / definition paragraph (indented, gray)."""
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    pf.space_after = Pt(6)
+    pf.line_spacing = 1.4
+    pf.left_indent = Cm(0.82)
+    set_cn_font(p.add_run(text), size=10.5, color=RGBColor(0x40, 0x40, 0x40))
+
+
+def _add_multiline(p, text, **kw):
+    parts = text.split("\n")
+    for i, seg in enumerate(parts):
+        r = p.add_run(seg)
+        set_cn_font(r, **kw)
+        if i < len(parts) - 1:
+            r.add_break()
+
+
 def add_cover(doc, info):
-    for _ in range(6):
+    for _ in range(5):
         doc.add_paragraph()
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_cn_font(p.add_run(info["title"]), size=30, bold=True, name_cn="SimHei", color=NAVY)
+    p.paragraph_format.line_spacing = 1.3
+    _add_multiline(p, info["title"], size=30, bold=True, name_cn="SimHei", color=NAVY)
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_cn_font(p.add_run(info["subtitle"]), size=15, name_cn="SimHei", color=NAVY)
-    for _ in range(8):
+    p.paragraph_format.space_before = Pt(8)
+    _add_multiline(p, info["subtitle"], size=15, name_cn="SimHei", color=NAVY)
+    for _ in range(7):
         doc.add_paragraph()
     for key in ("line1", "line2", "author", "date"):
         if info.get(key):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            set_cn_font(p.add_run(info[key]), size=14, name_cn="SimSun")
+            _add_multiline(p, info[key], size=14, name_cn="SimSun")
 
 
 def add_toc(doc):
@@ -173,6 +211,10 @@ def render(doc, items):
             add_heading(doc, payload, 3)
         elif kind == "p":
             add_paragraph(doc, payload)
+        elif kind == "eq":
+            add_equation(doc, payload)
+        elif kind == "note":
+            add_note(doc, payload)
         elif kind == "fig":
             add_figure(doc, payload[0], payload[1])
         elif kind == "tbl":
